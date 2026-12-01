@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
-## 0.2.0
+## 0.2.0 (17a2e2d)
 
 ### Añadido
 - Estructura en Drive `raíz / <equipo de Fathom> / "AAAA-MM-DD - Título" /`; las carpetas de equipo se crean solas y se reutilizan las creadas a mano bajo la raíz.
