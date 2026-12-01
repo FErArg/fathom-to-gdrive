@@ -1,0 +1,16 @@
+# Secretos
+.env
+.env.*
+*credentials*.json
+*.pem
+*.key
+
+# Transcripciones exportadas (datos personales)
+*.md
+!README.md
+!CHANGELOG.md
+
+# Sistema / editor
+.DS_Store
+.vscode/
+.idea/
