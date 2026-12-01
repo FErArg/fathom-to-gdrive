@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
-## 0.2.2
+## 0.2.2 (645061a)
 
 ### Añadido
 - `GUIA-USUARIOS.md`: explicación sencilla para usuarios no técnicos (qué hace, dónde encontrar las reuniones, qué contiene cada documento y preguntas frecuentes).
