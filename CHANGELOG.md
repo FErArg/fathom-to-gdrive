@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
-## 0.2.1
+## 0.2.1 (7a74e56)
 
 ### Cambiado
 - Todas las operaciones en Drive usan el nodo nativo **Google Drive** de n8n en lugar de llamadas HTTP a la API de Google: buscar lo guardado (*Advanced Search*), crear carpeta, marcarla con *update* (el nodo no admite properties al crear carpetas) y crear archivos desde texto con sus properties.
