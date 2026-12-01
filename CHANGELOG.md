@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
+## 0.3.1 (40158a6)
+
+### Corregido
+- Importación inicial: dejaba de avanzar hacia las reuniones antiguas. Las reuniones sin transcripción o sin resumen en Fathom no guardaban nada y seguían pendientes, así que en cada relanzamiento ocupaban de nuevo el tope `MAX_PER_RUN` (Fathom las da de la más nueva a la más antigua) y las anteriores nunca se procesaban.
+  - Ahora esas reuniones se guardan con lo que tengan (como mínimo `metadatos.md`), y `metadatos.md` lleva la marca `fathom_docs` con la lista de documentos de la reunión. Con ella la reunión cuenta como completa.
+  - Si Fathom devuelve un error distinto de 404, no se sube nada de esa reunión y se reintenta en el siguiente relanzamiento.
+- El workflow de cada 6 h no cambia.
+
+### Cambiado
+- `GUIA-USUARIOS.md`: explica los dos procesos (importación inicial y copia cada 6 h) y añade la pregunta sobre las reuniones antiguas.
+- `README.md`: nota sobre reuniones sin transcripción o sin resumen en cada workflow.
+
 ## 0.3.0 (a5831d5)
 
 ### Añadido
