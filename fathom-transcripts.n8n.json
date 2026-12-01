@@ -1,0 +1,148 @@
+{
+  "name": "Fathom → transcripciones .md en Google Drive",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] } },
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Cada 6 horas",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, -100]
+    },
+    {
+      "parameters": {},
+      "id": "a1000000-0000-4000-8000-000000000010",
+      "name": "Migración inicial",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Equipo de Fathom (recorded_by.team, nombre exacto) → ID de carpeta de Google Drive\nconst FOLDERS = {\n  'Sales': 'ID_CARPETA_SALES',\n  'Engineering': 'ID_CARPETA_ENGINEERING',\n};\nconst FALLBACK = 'ID_CARPETA_SIN_EQUIPO'; // sin equipo o equipo no mapeado: nunca se pierde nada\nconst HOURS = 24; // ventana de revisión; > intervalo de 6 h, así cada reunión se comprueba 4 veces\n\nconst backfill = $('Migración inicial').isExecuted;\nconst ids = [...new Set([...Object.values(FOLDERS), FALLBACK])];\nreturn [{ json: {\n  folders: FOLDERS,\n  fallback: FALLBACK,\n  createdAfter: backfill ? '2000-01-01T00:00:00Z' : $now.minus({ hours: HOURS }).toUTC().toISO(),\n  driveQuery: `(${ids.map(id => `'${id}' in parents`).join(' or ')}) and trashed = false`,\n} }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000011",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://api.fathom.ai/external/v1/meetings",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "include_transcript", "value": "true" },
+            { "name": "created_after", "value": "={{ $('Config').first().json.createdAfter }}" }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": { "parameters": [{ "name": "cursor", "value": "={{ $response.body.next_cursor }}" }] },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.next_cursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 2000,
+              "requestInterval": 12000
+            }
+          }
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Fathom: listar reuniones",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": { "httpHeaderAuth": { "id": "", "name": "Fathom API key" } }
+    },
+    {
+      "parameters": { "fieldToSplitOut": "items", "options": {} },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Una reunión por item",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "q", "value": "={{ $('Config').first().json.driveQuery }}" },
+            { "name": "fields", "value": "nextPageToken,files(name)" },
+            { "name": "pageSize", "value": "1000" },
+            { "name": "corpora", "value": "allDrives" },
+            { "name": "includeItemsFromAllDrives", "value": "true" },
+            { "name": "supportsAllDrives", "value": "true" }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": { "parameters": [{ "name": "pageToken", "value": "={{ $response.body.nextPageToken }}" }] },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextPageToken }}"
+            }
+          }
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000012",
+      "name": "Drive: ya guardadas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 0],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": { "googleDriveOAuth2Api": { "id": "", "name": "Google Drive" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\n// comprobación contra Drive: lo que ya está subido no se vuelve a subir; lo que falló se reintenta\nconst saved = new Set($input.all()\n  .flatMap(i => i.json.files || [])\n  .map(f => f.name.match(/_(\\d+)\\.md$/)?.[1])\n  .filter(Boolean));\n\nconst out = [];\nfor (const { json: m } of $('Una reunión por item').all()) {\n  if (!m.transcript?.length) continue; // aún procesándose: entra en la próxima ejecución\n  if (saved.has(String(m.recording_id))) continue;\n  const when = m.recording_start_time || m.created_at;\n  const title = m.meeting_title || m.title || 'Sin título';\n  const safe = title.replace(/[^\\p{L}\\p{N} _-]/gu, '').trim().replace(/\\s+/g, '_').slice(0, 80) || 'reunion';\n  const team = m.recorded_by?.team || '';\n  const md = [\n    `# ${title}`, '',\n    `- **Fecha:** ${when}`,\n    `- **Equipo:** ${team || '—'}`,\n    `- **Grabado por:** ${m.recorded_by?.name ?? ''} <${m.recorded_by?.email ?? ''}>`,\n    `- **Participantes:** ${(m.calendar_invitees || []).map(i => i.name || i.email).join(', ')}`,\n    `- **Fathom:** ${m.share_url || m.url}`,\n    `- **Recording ID:** ${m.recording_id}`, '',\n    '## Transcripción', '',\n    ...m.transcript.map(t => `**[${t.timestamp}] ${t.speaker?.display_name ?? '?'}:** ${t.text}\\n`),\n  ].join('\\n');\n  const fileName = `${when.slice(0, 10)}_${safe}_${m.recording_id}.md`;\n  out.push({\n    json: { recording_id: m.recording_id, title, team, fileName, folderId: cfg.folders[team] ?? cfg.fallback },\n    binary: { data: { data: Buffer.from(md, 'utf8').toString('base64'), mimeType: 'text/markdown', fileName, fileExtension: 'md' } },\n  });\n}\nreturn out;"
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Generar Markdown (solo faltantes)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 0]
+    },
+    {
+      "parameters": {
+        "name": "={{ $json.fileName }}",
+        "driveId": { "__rl": true, "mode": "list", "value": "My Drive" },
+        "folderId": { "__rl": true, "mode": "id", "value": "={{ $json.folderId }}" },
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Google Drive: subir",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1320, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "credentials": { "googleDriveOAuth2Api": { "id": "", "name": "Google Drive" } }
+    }
+  ],
+  "connections": {
+    "Cada 6 horas": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
+    "Migración inicial": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
+    "Config": { "main": [[{ "node": "Fathom: listar reuniones", "type": "main", "index": 0 }]] },
+    "Fathom: listar reuniones": { "main": [[{ "node": "Una reunión por item", "type": "main", "index": 0 }]] },
+    "Una reunión por item": { "main": [[{ "node": "Drive: ya guardadas", "type": "main", "index": 0 }]] },
+    "Drive: ya guardadas": { "main": [[{ "node": "Generar Markdown (solo faltantes)", "type": "main", "index": 0 }]] },
+    "Generar Markdown (solo faltantes)": { "main": [[{ "node": "Google Drive: subir", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
