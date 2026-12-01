@@ -9,6 +9,7 @@
 *.md
 !README.md
 !CHANGELOG.md
+!GUIA-USUARIOS.md
 
 # Sistema / editor
 .DS_Store
