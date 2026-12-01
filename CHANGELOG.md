@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
-## 0.3.0
+## 0.3.0 (a5831d5)
 
 ### Añadido
 - `fathom-1-importacion-inicial.n8n.json`: workflow manual para traer todo el histórico, reunión a reunión, con pausa configurable (`WAIT_SECONDS = 24`) y tope por ejecución (`MAX_PER_RUN = 100`). Se relanza hasta que el nodo **Resumen** indique `quedan: 0`.
