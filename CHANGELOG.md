@@ -2,6 +2,20 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
+## 0.2.0
+
+### Añadido
+- Estructura en Drive `raíz / <equipo de Fathom> / "AAAA-MM-DD - Título" /`; las carpetas de equipo se crean solas y se reutilizan las creadas a mano bajo la raíz.
+- Un documento por tipo de contenido en cada reunión: `metadatos.md`, `transcripcion.md`, `resumen.md`, `tareas.md`, `destacados.md` y `crm.md`. Solo se crean si Fathom tiene ese contenido.
+- `metadatos.md` con recording_id, meeting_type, fechas (created, scheduled, recording), recorded_by, calendar_invitees, calendar_invitees_domains_type, shared_with, transcript_language y enlaces.
+- La petición a Fathom pide también resumen, tareas, momentos destacados y coincidencias CRM.
+
+### Cambiado
+- La comprobación contra Drive usa marcas ocultas (`properties`) en carpetas y archivos, no el nombre: se pueden renombrar o mover sin duplicar, lo que falte se completa en la siguiente ejecución y la migración inicial se puede relanzar.
+- Las operaciones en Drive se hacen con la API de Drive directamente (crear carpetas y subir archivos multipart), con 1 escritura cada 300 ms.
+- La configuración solo pide `ROOT_FOLDER_ID`, `TIMEZONE` y `HOURS`; desaparece la tabla equipo → carpeta.
+- Fechas de carpeta y horas en zona `Europe/Madrid`.
+
 ## 0.1.0 (837b643)
 
 ### Añadido

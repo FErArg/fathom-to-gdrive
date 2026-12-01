@@ -1,31 +1,49 @@
 {
-  "name": "Fathom → transcripciones .md en Google Drive",
+  "name": "Fathom → Google Drive (carpeta por equipo y reunión)",
   "nodes": [
     {
-      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 6 }] } },
-      "id": "a1000000-0000-4000-8000-000000000001",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000001",
       "name": "Cada 6 horas",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [0, -100]
+      "position": [
+        0,
+        -100
+      ]
     },
     {
       "parameters": {},
-      "id": "a1000000-0000-4000-8000-000000000010",
+      "id": "b2000000-0000-4000-8000-000000000002",
       "name": "Migración inicial",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 100]
+      "position": [
+        0,
+        100
+      ]
     },
     {
       "parameters": {
-        "jsCode": "// Equipo de Fathom (recorded_by.team, nombre exacto) → ID de carpeta de Google Drive\nconst FOLDERS = {\n  'Sales': 'ID_CARPETA_SALES',\n  'Engineering': 'ID_CARPETA_ENGINEERING',\n};\nconst FALLBACK = 'ID_CARPETA_SIN_EQUIPO'; // sin equipo o equipo no mapeado: nunca se pierde nada\nconst HOURS = 24; // ventana de revisión; > intervalo de 6 h, así cada reunión se comprueba 4 veces\n\nconst backfill = $('Migración inicial').isExecuted;\nconst ids = [...new Set([...Object.values(FOLDERS), FALLBACK])];\nreturn [{ json: {\n  folders: FOLDERS,\n  fallback: FALLBACK,\n  createdAfter: backfill ? '2000-01-01T00:00:00Z' : $now.minus({ hours: HOURS }).toUTC().toISO(),\n  driveQuery: `(${ids.map(id => `'${id}' in parents`).join(' or ')}) and trashed = false`,\n} }];"
+        "jsCode": "const ROOT_FOLDER_ID = 'ID_CARPETA_RAIZ'; // carpeta raíz en Drive, p. ej. \"Transcripciones Fathom\"\nconst NO_TEAM = 'Sin equipo';            // carpeta para reuniones sin equipo\nconst TIMEZONE = 'Europe/Madrid';        // zona para la fecha de las carpetas y horas\nconst HOURS = 24;                        // ventana de revisión del modo periódico\n\nconst backfill = $('Migración inicial').isExecuted;\nreturn [{ json: {\n  rootFolderId: ROOT_FOLDER_ID,\n  noTeam: NO_TEAM,\n  timezone: TIMEZONE,\n  createdAfter: backfill ? '2000-01-01T00:00:00Z' : $now.minus({ hours: HOURS }).toUTC().toISO(),\n  // lo creado por este workflow (marcado con properties) + carpetas creadas a mano bajo la raíz\n  driveQuery: `(properties has { key='fathom_source' and value='fathom' } or ('${ROOT_FOLDER_ID}' in parents and mimeType = 'application/vnd.google-apps.folder')) and trashed = false`,\n} }];"
       },
-      "id": "a1000000-0000-4000-8000-000000000011",
+      "id": "b2000000-0000-4000-8000-000000000003",
       "name": "Config",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [220, 0]
+      "position": [
+        220,
+        0
+      ]
     },
     {
       "parameters": {
@@ -35,14 +53,43 @@
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
-            { "name": "include_transcript", "value": "true" },
-            { "name": "created_after", "value": "={{ $('Config').first().json.createdAfter }}" }
+            {
+              "name": "include_transcript",
+              "value": "true"
+            },
+            {
+              "name": "include_summary",
+              "value": "true"
+            },
+            {
+              "name": "include_action_items",
+              "value": "true"
+            },
+            {
+              "name": "include_highlights",
+              "value": "true"
+            },
+            {
+              "name": "include_crm_matches",
+              "value": "true"
+            },
+            {
+              "name": "created_after",
+              "value": "={{ $('Config').first().json.createdAfter }}"
+            }
           ]
         },
         "options": {
           "pagination": {
             "pagination": {
-              "parameters": { "parameters": [{ "name": "cursor", "value": "={{ $response.body.next_cursor }}" }] },
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "cursor",
+                    "value": "={{ $response.body.next_cursor }}"
+                  }
+                ]
+              },
               "paginationCompleteWhen": "other",
               "completeExpression": "={{ !$response.body.next_cursor }}",
               "limitPagesFetched": true,
@@ -52,23 +99,37 @@
           }
         }
       },
-      "id": "a1000000-0000-4000-8000-000000000002",
+      "id": "b2000000-0000-4000-8000-000000000004",
       "name": "Fathom: listar reuniones",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [440, 0],
+      "position": [
+        440,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "credentials": { "httpHeaderAuth": { "id": "", "name": "Fathom API key" } }
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Fathom API key"
+        }
+      }
     },
     {
-      "parameters": { "fieldToSplitOut": "items", "options": {} },
-      "id": "a1000000-0000-4000-8000-000000000003",
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "id": "b2000000-0000-4000-8000-000000000005",
       "name": "Una reunión por item",
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
-      "position": [660, 0]
+      "position": [
+        660,
+        0
+      ]
     },
     {
       "parameters": {
@@ -78,71 +139,487 @@
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
-            { "name": "q", "value": "={{ $('Config').first().json.driveQuery }}" },
-            { "name": "fields", "value": "nextPageToken,files(name)" },
-            { "name": "pageSize", "value": "1000" },
-            { "name": "corpora", "value": "allDrives" },
-            { "name": "includeItemsFromAllDrives", "value": "true" },
-            { "name": "supportsAllDrives", "value": "true" }
+            {
+              "name": "q",
+              "value": "={{ $('Config').first().json.driveQuery }}"
+            },
+            {
+              "name": "fields",
+              "value": "nextPageToken,files(id,name,mimeType,parents,properties)"
+            },
+            {
+              "name": "pageSize",
+              "value": "1000"
+            },
+            {
+              "name": "corpora",
+              "value": "allDrives"
+            },
+            {
+              "name": "includeItemsFromAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            }
           ]
         },
         "options": {
           "pagination": {
             "pagination": {
-              "parameters": { "parameters": [{ "name": "pageToken", "value": "={{ $response.body.nextPageToken }}" }] },
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
               "paginationCompleteWhen": "other",
               "completeExpression": "={{ !$response.body.nextPageToken }}"
             }
           }
         }
       },
-      "id": "a1000000-0000-4000-8000-000000000012",
-      "name": "Drive: ya guardadas",
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "name": "Drive: ya guardado",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [880, 0],
+      "position": [
+        880,
+        0
+      ],
       "executeOnce": true,
       "alwaysOutputData": true,
-      "credentials": { "googleDriveOAuth2Api": { "id": "", "name": "Google Drive" } }
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "const cfg = $('Config').first().json;\n// comprobación contra Drive: lo que ya está subido no se vuelve a subir; lo que falló se reintenta\nconst saved = new Set($input.all()\n  .flatMap(i => i.json.files || [])\n  .map(f => f.name.match(/_(\\d+)\\.md$/)?.[1])\n  .filter(Boolean));\n\nconst out = [];\nfor (const { json: m } of $('Una reunión por item').all()) {\n  if (!m.transcript?.length) continue; // aún procesándose: entra en la próxima ejecución\n  if (saved.has(String(m.recording_id))) continue;\n  const when = m.recording_start_time || m.created_at;\n  const title = m.meeting_title || m.title || 'Sin título';\n  const safe = title.replace(/[^\\p{L}\\p{N} _-]/gu, '').trim().replace(/\\s+/g, '_').slice(0, 80) || 'reunion';\n  const team = m.recorded_by?.team || '';\n  const md = [\n    `# ${title}`, '',\n    `- **Fecha:** ${when}`,\n    `- **Equipo:** ${team || '—'}`,\n    `- **Grabado por:** ${m.recorded_by?.name ?? ''} <${m.recorded_by?.email ?? ''}>`,\n    `- **Participantes:** ${(m.calendar_invitees || []).map(i => i.name || i.email).join(', ')}`,\n    `- **Fathom:** ${m.share_url || m.url}`,\n    `- **Recording ID:** ${m.recording_id}`, '',\n    '## Transcripción', '',\n    ...m.transcript.map(t => `**[${t.timestamp}] ${t.speaker?.display_name ?? '?'}:** ${t.text}\\n`),\n  ].join('\\n');\n  const fileName = `${when.slice(0, 10)}_${safe}_${m.recording_id}.md`;\n  out.push({\n    json: { recording_id: m.recording_id, title, team, fileName, folderId: cfg.folders[team] ?? cfg.fallback },\n    binary: { data: { data: Buffer.from(md, 'utf8').toString('base64'), mimeType: 'text/markdown', fileName, fileExtension: 'md' } },\n  });\n}\nreturn out;"
+        "jsCode": "const cfg = $('Config').first().json;\nconst FOLDER = 'application/vnd.google-apps.folder';\nconst created = n => ($(n).isExecuted ? $(n).all().map(i => i.json).filter(f => f.id) : []);\nconst drive = [\n  ...$('Drive: ya guardado').all().flatMap(i => i.json.files || []),\n  ...created('Crear carpeta equipo'),\n  ...created('Crear carpeta reunión'),\n];\nconst kind = k => drive.filter(f => f.properties?.fathom_source === 'fathom' && f.properties.fathom_kind === k);\nconst meetings = $('Una reunión por item').all().map(i => i.json).filter(m => m.transcript?.length); // sin transcript: aún procesándose\nconst teamOf = m => m.recorded_by?.team || cfg.noTeam;\nconst teamIds = {};\nfor (const f of drive) if (f.mimeType === FOLDER && f.parents?.includes(cfg.rootFolderId)) teamIds[f.name] = f.id; // creadas a mano\nfor (const f of kind('team')) teamIds[f.properties.fathom_team] = f.id;\nconst tag = (k, extra) => ({ fathom_source: 'fathom', fathom_kind: k, ...extra });\nconst orSkip = out => (out.length ? out : [{ json: { skip: true } }]);\n\nconst missing = [...new Set(meetings.map(teamOf))].filter(t => !teamIds[t]);\nreturn orSkip(missing.map(team => ({ json: { body: {\n  name: team, mimeType: FOLDER, parents: [cfg.rootFolderId], properties: tag('team', { fathom_team: team }),\n} } })));"
       },
-      "id": "a1000000-0000-4000-8000-000000000004",
-      "name": "Generar Markdown (solo faltantes)",
+      "id": "b2000000-0000-4000-8000-000000000007",
+      "name": "Equipos nuevos",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1100, 0]
+      "position": [
+        1100,
+        0
+      ]
     },
     {
       "parameters": {
-        "name": "={{ $json.fileName }}",
-        "driveId": { "__rl": true, "mode": "list", "value": "My Drive" },
-        "folderId": { "__rl": true, "mode": "id", "value": "={{ $json.folderId }}" },
-        "inputDataFieldName": "data",
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2000000-0000-4000-8000-000000000008",
+              "leftValue": "={{ !$json.skip }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
         "options": {}
       },
-      "id": "a1000000-0000-4000-8000-000000000007",
-      "name": "Google Drive: subir",
-      "type": "n8n-nodes-base.googleDrive",
-      "typeVersion": 3,
-      "position": [1320, 0],
+      "id": "b2000000-0000-4000-8000-000000000009",
+      "name": "¿Crear equipos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "POST",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType,parents,properties"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000010",
+      "name": "Crear carpeta equipo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst FOLDER = 'application/vnd.google-apps.folder';\nconst created = n => ($(n).isExecuted ? $(n).all().map(i => i.json).filter(f => f.id) : []);\nconst drive = [\n  ...$('Drive: ya guardado').all().flatMap(i => i.json.files || []),\n  ...created('Crear carpeta equipo'),\n  ...created('Crear carpeta reunión'),\n];\nconst kind = k => drive.filter(f => f.properties?.fathom_source === 'fathom' && f.properties.fathom_kind === k);\nconst meetings = $('Una reunión por item').all().map(i => i.json).filter(m => m.transcript?.length); // sin transcript: aún procesándose\nconst teamOf = m => m.recorded_by?.team || cfg.noTeam;\nconst teamIds = {};\nfor (const f of drive) if (f.mimeType === FOLDER && f.parents?.includes(cfg.rootFolderId)) teamIds[f.name] = f.id; // creadas a mano\nfor (const f of kind('team')) teamIds[f.properties.fathom_team] = f.id;\nconst tag = (k, extra) => ({ fathom_source: 'fathom', fathom_kind: k, ...extra });\nconst orSkip = out => (out.length ? out : [{ json: { skip: true } }]);\n\nconst done = new Set(kind('meeting').map(f => f.properties.fathom_recording_id));\nconst out = [];\nfor (const m of meetings) {\n  const parent = teamIds[teamOf(m)];\n  if (!parent || done.has(String(m.recording_id))) continue;\n  const when = m.recording_start_time || m.created_at;\n  const date = new Date(when).toLocaleDateString('sv-SE', { timeZone: cfg.timezone });\n  const title = (m.meeting_title || m.title || 'Sin título').replace(/\\s+/g, ' ').trim().slice(0, 150);\n  out.push({ json: { body: {\n    name: `${date} - ${title}`, mimeType: FOLDER, parents: [parent],\n    properties: tag('meeting', { fathom_recording_id: String(m.recording_id) }),\n  } } });\n}\nreturn orSkip(out);"
+      },
+      "id": "b2000000-0000-4000-8000-000000000011",
+      "name": "Reuniones nuevas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2000000-0000-4000-8000-000000000012",
+              "leftValue": "={{ !$json.skip }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2000000-0000-4000-8000-000000000013",
+      "name": "¿Crear reuniones?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "POST",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType,parents,properties"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000014",
+      "name": "Crear carpeta reunión",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        -120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst FOLDER = 'application/vnd.google-apps.folder';\nconst created = n => ($(n).isExecuted ? $(n).all().map(i => i.json).filter(f => f.id) : []);\nconst drive = [\n  ...$('Drive: ya guardado').all().flatMap(i => i.json.files || []),\n  ...created('Crear carpeta equipo'),\n  ...created('Crear carpeta reunión'),\n];\nconst kind = k => drive.filter(f => f.properties?.fathom_source === 'fathom' && f.properties.fathom_kind === k);\nconst meetings = $('Una reunión por item').all().map(i => i.json).filter(m => m.transcript?.length); // sin transcript: aún procesándose\nconst teamOf = m => m.recorded_by?.team || cfg.noTeam;\nconst teamIds = {};\nfor (const f of drive) if (f.mimeType === FOLDER && f.parents?.includes(cfg.rootFolderId)) teamIds[f.name] = f.id; // creadas a mano\nfor (const f of kind('team')) teamIds[f.properties.fathom_team] = f.id;\nconst tag = (k, extra) => ({ fathom_source: 'fathom', fathom_kind: k, ...extra });\nconst orSkip = out => (out.length ? out : [{ json: { skip: true } }]);\n\nconst folderOf = Object.fromEntries(kind('meeting').map(f => [f.properties.fathom_recording_id, f.id]));\nconst have = new Set(kind('file').map(f => `${f.properties.fathom_recording_id}/${f.properties.fathom_file}`));\nconst fmt = d => (d ? new Date(d).toLocaleString('es-ES', { timeZone: cfg.timezone }) : '—');\nconst hms = s => new Date(Math.round(s) * 1000).toISOString().slice(11, 19);\nconst row = (...c) => `| ${c.map(v => String(v ?? '—').replace(/\\|/g, '\\\\|').replace(/\\s+/g, ' ')).join(' | ')} |`;\nconst person = p => [p?.name, p?.email && `<${p.email}>`].filter(Boolean).join(' ') || '—';\n\nfunction docs(m) {\n  const title = m.meeting_title || m.title || 'Sin título';\n  const head = name => [`# ${name}: ${title}`, '', `[Ver en Fathom](${m.share_url || m.url})`, ''];\n  const rb = m.recorded_by || {};\n  const metadatos = [...head('Metadatos'),\n    '| Campo | Valor |', '|---|---|',\n    ...[\n      ['recording_id', m.recording_id], ['title', m.title], ['meeting_title', m.meeting_title], ['meeting_type', m.meeting_type],\n      ['created_at', fmt(m.created_at)],\n      ['scheduled_start_time', fmt(m.scheduled_start_time)], ['scheduled_end_time', fmt(m.scheduled_end_time)],\n      ['recording_start_time', fmt(m.recording_start_time)], ['recording_end_time', fmt(m.recording_end_time)],\n      ['calendar_invitees_domains_type', m.calendar_invitees_domains_type], ['shared_with', m.shared_with],\n      ['transcript_language', m.transcript_language], ['url', m.url], ['share_url', m.share_url], ['meeting_url', m.meeting_url],\n    ].map(r => row(...r)),\n    '', `Horas en ${cfg.timezone}.`, '',\n    '## recorded_by', '',\n    '| name | email | email_domain | team |', '|---|---|---|---|',\n    row(rb.name, rb.email, rb.email_domain, rb.team), '',\n    '## calendar_invitees', '',\n    '| name | email | email_domain | is_external | matched_speaker_display_name |', '|---|---|---|---|---|',\n    ...(m.calendar_invitees || []).map(i => row(i.name, i.email, i.email_domain, i.is_external ? 'sí' : 'no', i.matched_speaker_display_name)),\n  ];\n  const transcripcion = [...head('Transcripción'),\n    ...m.transcript.map(t => `**[${t.timestamp}] ${t.speaker?.display_name ?? '?'}:** ${t.text}\\n`),\n  ];\n  const s = m.default_summary?.markdown_formatted;\n  const ai = m.action_items || [];\n  const hl = m.highlights || [];\n  const crm = m.crm_matches || {};\n  const crmRows = [\n    ...(crm.contacts || []).map(c => `- Contacto: [${c.name}](${c.record_url}) <${c.email}>`),\n    ...(crm.companies || []).map(c => `- Empresa: [${c.name}](${c.record_url})`),\n    ...(crm.deals || []).map(d => `- Oportunidad: [${d.name}](${d.record_url}) — ${d.amount} USD`),\n  ];\n  return {\n    metadatos,\n    transcripcion,\n    resumen: s && [...head('Resumen'), s],\n    tareas: ai.length && [...head('Tareas'), ...ai.map(a =>\n      `- [${a.completed ? 'x' : ' '}] ${a.description} — ${person(a.assignee)} ([${a.recording_timestamp}](${a.recording_playback_url}))`)],\n    destacados: hl.length && [...head('Momentos destacados'), ...hl.map(h =>\n      `- **[${hms(h.start_time)}–${hms(h.end_time)}] ${h.type}:** ${h.summary ?? ''}${h.text ? `\\n  > ${h.text}` : ''}`)],\n    crm: crmRows.length && [...head('Coincidencias CRM'), ...crmRows],\n  };\n}\n\nconst out = [];\nfor (const m of meetings) {\n  const rid = String(m.recording_id);\n  const folderId = folderOf[rid];\n  if (!folderId) continue; // la carpeta no se pudo crear: se reintenta en la próxima ejecución\n  for (const [key, lines] of Object.entries(docs(m))) {\n    if (!lines || have.has(`${rid}/${key}`)) continue; // ya subido, o Fathom aún no lo ha generado\n    const meta = { name: `${key}.md`, parents: [folderId], mimeType: 'text/markdown', properties: tag('file', { fathom_recording_id: rid, fathom_file: key }) };\n    const b = `fathom_${rid}_${Math.random().toString(36).slice(2)}`;\n    const multipart = `--${b}\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n${JSON.stringify(meta)}\\r\\n--${b}\\r\\nContent-Type: text/markdown; charset=UTF-8\\r\\n\\r\\n${lines.join('\\n')}\\n\\r\\n--${b}--`;\n    out.push({ json: { recording_id: rid, file: meta.name, boundary: b, multipart } });\n  }\n}\nreturn out;"
+      },
+      "id": "b2000000-0000-4000-8000-000000000015",
+      "name": "Archivos a subir",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/upload/drive/v3/files",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDriveOAuth2Api",
+        "method": "POST",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "uploadType",
+              "value": "multipart"
+            },
+            {
+              "name": "supportsAllDrives",
+              "value": "true"
+            },
+            {
+              "name": "fields",
+              "value": "id,name,mimeType,parents,properties"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "=multipart/related; boundary={{ $json.boundary }}",
+        "body": "={{ $json.multipart }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "id": "b2000000-0000-4000-8000-000000000016",
+      "name": "Subir archivo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
       "onError": "continueRegularOutput",
-      "credentials": { "googleDriveOAuth2Api": { "id": "", "name": "Google Drive" } }
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive"
+        }
+      }
     }
   ],
   "connections": {
-    "Cada 6 horas": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
-    "Migración inicial": { "main": [[{ "node": "Config", "type": "main", "index": 0 }]] },
-    "Config": { "main": [[{ "node": "Fathom: listar reuniones", "type": "main", "index": 0 }]] },
-    "Fathom: listar reuniones": { "main": [[{ "node": "Una reunión por item", "type": "main", "index": 0 }]] },
-    "Una reunión por item": { "main": [[{ "node": "Drive: ya guardadas", "type": "main", "index": 0 }]] },
-    "Drive: ya guardadas": { "main": [[{ "node": "Generar Markdown (solo faltantes)", "type": "main", "index": 0 }]] },
-    "Generar Markdown (solo faltantes)": { "main": [[{ "node": "Google Drive: subir", "type": "main", "index": 0 }]] }
+    "Cada 6 horas": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Migración inicial": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fathom: listar reuniones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fathom: listar reuniones": {
+      "main": [
+        [
+          {
+            "node": "Una reunión por item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Una reunión por item": {
+      "main": [
+        [
+          {
+            "node": "Drive: ya guardado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drive: ya guardado": {
+      "main": [
+        [
+          {
+            "node": "Equipos nuevos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Equipos nuevos": {
+      "main": [
+        [
+          {
+            "node": "¿Crear equipos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Crear equipos?": {
+      "main": [
+        [
+          {
+            "node": "Crear carpeta equipo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reuniones nuevas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta equipo": {
+      "main": [
+        [
+          {
+            "node": "Reuniones nuevas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reuniones nuevas": {
+      "main": [
+        [
+          {
+            "node": "¿Crear reuniones?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Crear reuniones?": {
+      "main": [
+        [
+          {
+            "node": "Crear carpeta reunión",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archivos a subir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear carpeta reunión": {
+      "main": [
+        [
+          {
+            "node": "Archivos a subir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archivos a subir": {
+      "main": [
+        [
+          {
+            "node": "Subir archivo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }
