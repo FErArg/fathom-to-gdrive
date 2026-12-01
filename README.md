@@ -43,7 +43,20 @@ Todo lo de Drive usa el nodo nativo **Google Drive** de n8n (buscar, crear carpe
 4. **Importa** `fathom-transcripts.n8n.json` y asigna las credenciales:
    - la de Fathom al nodo *Fathom: listar reuniones*;
    - la de Google Drive a los 6 nodos de Google Drive: *Drive: ya guardado*, *Crear/Marcar carpeta equipo*, *Crear/Marcar carpeta reunión* y *Subir archivo*.
-5. **Nodo Config**: pon el ID de la carpeta raíz en `ROOT_FOLDER_ID` (es lo que aparece en la URL después de `/folders/`). Si hace falta, ajusta `TIMEZONE` y `HOURS`.
+5. **Carpeta de destino (nodo Config)**: la carpeta raíz se indica dentro del código del nodo **Config**, no en un campo de formulario.
+   1. En Google Drive, abre la carpeta raíz y copia su ID, que es lo que aparece en la URL después de `/folders/`:
+      ```
+      https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz
+                                             └────────── ID ───────────┘
+      ```
+   2. En n8n, haz doble clic en el nodo **Config**, el tercero empezando por la izquierda.
+   3. En la primera línea del código, sustituye `ID_CARPETA_RAIZ` por ese ID y deja las comillas:
+      ```js
+      const ROOT_FOLDER_ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz';
+      ```
+   4. Si hace falta, ajusta en las líneas siguientes `NO_TEAM` (nombre de la carpeta para reuniones sin equipo), `TIMEZONE` y `HOURS`. Guarda el workflow.
+
+   La cuenta de Google de la credencial "Google Drive" de n8n tiene que poder escribir en esa carpeta: tiene que ser suya, estar compartida con ella con permiso de edición, o estar en una unidad compartida de la que es miembro.
 6. **Migración inicial**: pulsa "Execute workflow".
 7. **Activa** el workflow para que corra cada 6 h.
 

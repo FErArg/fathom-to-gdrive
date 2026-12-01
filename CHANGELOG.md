@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
+## 0.2.2 (645061a)
+
+### Añadido
+- `GUIA-USUARIOS.md`: explicación sencilla para usuarios no técnicos (qué hace, dónde encontrar las reuniones, qué contiene cada documento y preguntas frecuentes).
+
+### Cambiado
+- `README.md`: instrucciones paso a paso para indicar la carpeta raíz de Drive (`ROOT_FOLDER_ID` en el nodo Config) y los permisos que necesita la cuenta de Google.
+- `.gitignore`: excepción para `GUIA-USUARIOS.md`.
+
 ## 0.2.1 (7a74e56)
 
 ### Cambiado
