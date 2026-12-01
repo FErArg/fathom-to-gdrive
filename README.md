@@ -82,6 +82,9 @@ Config → Fathom: listar reuniones (ligero, sin transcripción) → Drive: ya g
 - **Permisos**: una carpeta de equipo creada automáticamente hereda los permisos de la raíz. Si cada equipo debe ver solo lo suyo, comparte su carpeta con su Grupo de Google.
 - **Renombrar un equipo en Fathom**: las reuniones nuevas van a una carpeta nueva con el nuevo nombre. La carpeta antigua se queda como está.
 - **Rate limits**: cada reunión hace 2 peticiones "pesadas" a Fathom (transcripción y resumen). Fathom permite 30 por minuto, que pueden bajar a 5. Con `WAIT_SECONDS = 24` la importación inicial aguanta incluso ese límite más bajo, a unas 2,5 reuniones por minuto (1.000 reuniones ≈ 7 h en ejecuciones de 100). Si Fathom no baja su límite, puedes reducir la pausa a 5 s. En Drive, cada nodo reintenta 3 veces. Lo que falle se completa en la siguiente ejecución.
-- **Reuniones sin resumen**: si Fathom nunca genera el resumen de una reunión, esa reunión se vuelve a revisar en cada ejecución (2 peticiones a Fathom), pero no se duplica nada.
+- **Reuniones sin transcripción o sin resumen**:
+  - En la importación inicial, la reunión se guarda con lo que tenga (como mínimo `metadatos.md`). `metadatos.md` guarda en una marca oculta (`fathom_docs`) la lista de documentos de la reunión, así que la reunión cuenta como completa y no ocupa el tope `MAX_PER_RUN` en los relanzamientos.
+  - Si Fathom da un error que no sea 404, no se sube nada de esa reunión y se reintenta en el siguiente relanzamiento.
+  - En el workflow de cada 6 h, la reunión se vuelve a revisar en cada ejecución mientras esté en la ventana de 24 h (2 peticiones a Fathom), pero no se duplica nada.
 - **Carpetas sin marca**: el nodo de Google Drive no permite poner marcas al crear una carpeta, así que se marcan justo después. Si ese segundo paso fallara, en la siguiente ejecución se crearía otra carpeta con el mismo nombre, y la primera se quedaría vacía (se puede borrar a mano).
 - **Retención**: Fathom borra los vídeos a los 30 días. Lo guardado en Drive se conserva sin límite.
