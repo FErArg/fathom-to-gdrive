@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
+## 0.2.1
+
+### Cambiado
+- Todas las operaciones en Drive usan el nodo nativo **Google Drive** de n8n en lugar de llamadas HTTP a la API de Google: buscar lo guardado (*Advanced Search*), crear carpeta, marcarla con *update* (el nodo no admite properties al crear carpetas) y crear archivos desde texto con sus properties.
+- La credencial de Google Drive se asigna ahora a 6 nodos (ver README).
+
+### Notas
+- Sin cambios en la estructura de carpetas, los documentos generados ni la comprobación contra Drive.
+- Si falla el marcado de una carpeta recién creada, la siguiente ejecución crea otra con el mismo nombre y la primera queda vacía.
+
 ## 0.2.0 (17a2e2d)
 
 ### Añadido

@@ -23,9 +23,11 @@ Solo se crea el archivo cuando Fathom tiene ese contenido. Si el resumen o las t
 [Migración inicial (manual)] ─┐
 [Cada 6 horas] ───────────────┴→ Config → Fathom GET /meetings (paginado, con todo incluido)
   → Drive: listar lo ya guardado
-  → crear carpetas de equipo que falten → crear carpetas de reunión que falten
+  → crear y marcar las carpetas de equipo que falten → crear y marcar las de reunión que falten
   → subir los archivos que falten
 ```
+
+Todo lo de Drive usa el nodo nativo **Google Drive** de n8n (buscar, crear carpeta, actualizar y crear archivo desde texto); no hay llamadas directas a la API de Google. Fathom no tiene nodo nativo, así que se usa el nodo HTTP Request con su API key.
 
 - **Comprobación contra Drive**: todo lo que crea el workflow lleva marcas ocultas de Drive (`properties`): `fathom_kind`, `fathom_team`, `fathom_recording_id` y `fathom_file`. En cada ejecución se lista lo que ya existe y solo se crea lo que falta. Si algo falla, la siguiente ejecución lo completa. La migración inicial se puede relanzar en cualquier momento sin crear duplicados.
 - **Carpetas de equipo**: se crean solas con el nombre del equipo en Fathom. Si creas a mano bajo la raíz una carpeta con el nombre exacto de un equipo, el workflow la reutiliza. Así puedes crearla antes con los permisos correctos.
@@ -40,7 +42,7 @@ Solo se crea el archivo cuando Fathom tiene ese contenido. Si el resumen o las t
 3. **Drive**: crea la carpeta raíz, por ejemplo en una unidad compartida. Opcionalmente, crea dentro las carpetas de cada equipo y compártelas con su Grupo de Google.
 4. **Importa** `fathom-transcripts.n8n.json` y asigna las credenciales:
    - la de Fathom al nodo *Fathom: listar reuniones*;
-   - la de Google Drive a los nodos *Drive: ya guardado*, *Crear carpeta equipo*, *Crear carpeta reunión* y *Subir archivo*.
+   - la de Google Drive a los 6 nodos de Google Drive: *Drive: ya guardado*, *Crear/Marcar carpeta equipo*, *Crear/Marcar carpeta reunión* y *Subir archivo*.
 5. **Nodo Config**: pon el ID de la carpeta raíz en `ROOT_FOLDER_ID` (es lo que aparece en la URL después de `/folders/`). Si hace falta, ajusta `TIMEZONE` y `HOURS`.
 6. **Migración inicial**: pulsa "Execute workflow".
 7. **Activa** el workflow para que corra cada 6 h.
@@ -51,5 +53,6 @@ Solo se crea el archivo cuando Fathom tiene ese contenido. Si el resumen o las t
 - **Equipo**: es el de quien graba la reunión. Una reunión compartida con varios equipos se guarda solo en la carpeta del equipo de quien la grabó.
 - **Permisos**: una carpeta de equipo creada automáticamente hereda los permisos de la raíz. Si cada equipo debe ver solo lo suyo, comparte su carpeta con su Grupo de Google.
 - **Renombrar un equipo en Fathom**: las reuniones nuevas van a una carpeta nueva con el nuevo nombre. La carpeta antigua se queda como está.
-- **Rate limits**: en Fathom se hace como mucho 1 petición cada 12 s, para no superar el límite de peticiones pesadas incluso cuando baja a 5/min. Drive: 1 escritura cada 300 ms. La migración inicial tarda, pero no satura nada.
+- **Rate limits**: en Fathom se hace como mucho 1 petición cada 12 s, para no superar el límite de peticiones pesadas incluso cuando baja a 5/min. En Drive, cada nodo reintenta 3 veces. Si en la migración inicial se pierde algún archivo por límite de Drive, relanza la migración: solo sube lo que falta.
+- **Carpetas sin marca**: el nodo de Google Drive no permite poner marcas al crear una carpeta, así que se marcan justo después. Si ese segundo paso fallara, en la siguiente ejecución se crearía otra carpeta con el mismo nombre, y la primera se quedaría vacía (se puede borrar a mano).
 - **Retención**: Fathom borra los vídeos a los 30 días. Lo guardado en Drive se conserva sin límite.
