@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
-## 0.1.0
+## 0.1.0 (837b643)
 
 ### Añadido
 - Workflow n8n `fathom-transcripts.n8n.json`: exporta las transcripciones de Fathom a `.md` en Google Drive.
