@@ -2,6 +2,22 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
+## 0.3.0
+
+### Añadido
+- `fathom-1-importacion-inicial.n8n.json`: workflow manual para traer todo el histórico, reunión a reunión, con pausa configurable (`WAIT_SECONDS = 24`) y tope por ejecución (`MAX_PER_RUN = 100`). Se relanza hasta que el nodo **Resumen** indique `quedan: 0`.
+- `fathom-2-cada-6-horas.n8n.json`: workflow automático cada 6 h que revisa las últimas 24 h con el mismo proceso.
+- Nodo **Resumen** con las reuniones procesadas y las que quedan.
+
+### Cambiado
+- El listado de Fathom es ligero: incluye tareas, destacados y CRM, pero no la transcripción ni el resumen, que se piden por reunión (`/recordings/{id}/transcript` y `/summary`).
+- Cada reunión se procesa completa (carpetas y archivos) antes de pasar a la siguiente; las reuniones ya completas en Drive se saltan sin llamar a Fathom.
+- La búsqueda en Drive es por reunión, así que una carpeta de equipo nueva no se duplica aunque varias reuniones seguidas sean de ese equipo.
+- README: instalación de los dos workflows, credenciales por nodo y ajustes del nodo Config.
+
+### Eliminado
+- `fathom-transcripts.n8n.json`, sustituido por los dos workflows anteriores.
+
 ## 0.2.2 (645061a)
 
 ### Añadido
