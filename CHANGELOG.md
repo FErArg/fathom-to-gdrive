@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
-## 0.3.1
+## 0.3.1 (40158a6)
 
 ### Corregido
 - Importación inicial: dejaba de avanzar hacia las reuniones antiguas. Las reuniones sin transcripción o sin resumen en Fathom no guardaban nada y seguían pendientes, así que en cada relanzamiento ocupaban de nuevo el tope `MAX_PER_RUN` (Fathom las da de la más nueva a la más antigua) y las anteriores nunca se procesaban.
