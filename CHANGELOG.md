@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [SemVer](https://semver.org/lang/es/).
 
-## 0.3.1 (40158a6)
+## 0.3.1 (9dad5d0)
 
 ### Corregido
 - Importación inicial: dejaba de avanzar hacia las reuniones antiguas. Las reuniones sin transcripción o sin resumen en Fathom no guardaban nada y seguían pendientes, así que en cada relanzamiento ocupaban de nuevo el tope `MAX_PER_RUN` (Fathom las da de la más nueva a la más antigua) y las anteriores nunca se procesaban.
@@ -14,7 +14,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - `GUIA-USUARIOS.md`: explica los dos procesos (importación inicial y copia cada 6 h) y añade la pregunta sobre las reuniones antiguas.
 - `README.md`: nota sobre reuniones sin transcripción o sin resumen en cada workflow.
 
-## 0.3.0 (a5831d5)
+## 0.3.0 (4211345)
 
 ### Añadido
 - `fathom-1-importacion-inicial.n8n.json`: workflow manual para traer todo el histórico, reunión a reunión, con pausa configurable (`WAIT_SECONDS = 24`) y tope por ejecución (`MAX_PER_RUN = 100`). Se relanza hasta que el nodo **Resumen** indique `quedan: 0`.
@@ -30,7 +30,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Eliminado
 - `fathom-transcripts.n8n.json`, sustituido por los dos workflows anteriores.
 
-## 0.2.2 (645061a)
+## 0.2.2 (b6933b1)
 
 ### Añadido
 - `GUIA-USUARIOS.md`: explicación sencilla para usuarios no técnicos (qué hace, dónde encontrar las reuniones, qué contiene cada documento y preguntas frecuentes).
@@ -39,7 +39,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - `README.md`: instrucciones paso a paso para indicar la carpeta raíz de Drive (`ROOT_FOLDER_ID` en el nodo Config) y los permisos que necesita la cuenta de Google.
 - `.gitignore`: excepción para `GUIA-USUARIOS.md`.
 
-## 0.2.1 (7a74e56)
+## 0.2.1 (93a20a0)
 
 ### Cambiado
 - Todas las operaciones en Drive usan el nodo nativo **Google Drive** de n8n en lugar de llamadas HTTP a la API de Google: buscar lo guardado (*Advanced Search*), crear carpeta, marcarla con *update* (el nodo no admite properties al crear carpetas) y crear archivos desde texto con sus properties.
@@ -49,7 +49,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Sin cambios en la estructura de carpetas, los documentos generados ni la comprobación contra Drive.
 - Si falla el marcado de una carpeta recién creada, la siguiente ejecución crea otra con el mismo nombre y la primera queda vacía.
 
-## 0.2.0 (17a2e2d)
+## 0.2.0 (dff902b)
 
 ### Añadido
 - Estructura en Drive `raíz / <equipo de Fathom> / "AAAA-MM-DD - Título" /`; las carpetas de equipo se crean solas y se reutilizan las creadas a mano bajo la raíz.
@@ -63,7 +63,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - La configuración solo pide `ROOT_FOLDER_ID`, `TIMEZONE` y `HOURS`; desaparece la tabla equipo → carpeta.
 - Fechas de carpeta y horas en zona `Europe/Madrid`.
 
-## 0.1.0 (837b643)
+## 0.1.0 (47f0424)
 
 ### Añadido
 - Workflow n8n `fathom-transcripts.n8n.json`: exporta las transcripciones de Fathom a `.md` en Google Drive.
